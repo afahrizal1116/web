@@ -178,9 +178,7 @@
       border: 1px solid #cbd5e1;
     }
 
-    .tombol-mode {
-      opacity: 0.65;
-    }
+    .tombol-mode { opacity: 0.65; }
     .tombol-mode.terpilih {
       opacity: 1;
       outline: 3px solid rgba(15, 23, 42, 0.18);
@@ -211,9 +209,7 @@
       box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
     }
 
-    .wadah-tabel {
-      overflow-x: auto;
-    }
+    .wadah-tabel { overflow-x: auto; }
 
     table {
       width: 100%;
@@ -269,7 +265,6 @@
   </nav>
 
   <main>
-    <!-- Kotak Kamera (Dipakai bersama untuk Absensi & Pendaftaran) -->
     <div class="kartu" id="kartuKamera">
       <div class="wadah-video">
         <video id="kamera" autoplay muted playsinline></video>
@@ -278,7 +273,6 @@
       <div id="kotakInfo" class="kotak-status">Menyiapkan kamera... Izinkan akses kamera jika diminta.</div>
     </div>
 
-    <!-- MENU 1: ABSENSI -->
     <section id="bagianAbsen" class="kartu">
       <h3 class="tengah" style="margin-top:0;">Pilih Mode Kehadiran</h3>
       <div class="grup-tombol">
@@ -297,7 +291,6 @@
       <div id="areaWaManual" class="tersembunyi tengah" style="margin-top:14px;"></div>
     </section>
 
-    <!-- MENU 2: PENDAFTARAN WAJAH -->
     <section id="bagianDaftar" class="kartu tersembunyi">
       <h3 style="margin-top:0;">Pendaftaran Wajah Santri</h3>
       <label class="label-input" for="pilihSantri">Pilih dari Data Santri di Spreadsheet:</label>
@@ -322,7 +315,6 @@
       </button>
     </section>
 
-    <!-- MENU 3: REKAP KEHADIRAN -->
     <section id="bagianRekap" class="kartu tersembunyi">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
         <h3 style="margin:0;">Rekap Kehadiran Terbaru</h3>
@@ -348,8 +340,8 @@
   </main>
 
   <script>
-    // GANTI dengan URL Aplikasi Web (/exec) dari Google Apps Script Anda
-    const ALAMAT_SKRIP = 'MASUKKAN_URL_APPS_SCRIPT_ANDA_DISINI';
+    // URL Aplikasi Web Google Apps Script Anda (sudah terhubung)
+    const ALAMAT_SKRIP = 'https://script.google.com/macros/s/AKfycbzVd2dVr7OGt1p8UkE5PUg5pGCaT162YZoFZ4H1aicRODpNWe6hqRJ862lyLnV9Rweu/exec';
     const ALAMAT_MODEL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
     let daftarSantri = [];
@@ -428,11 +420,6 @@
     }
 
     async function muatDataSantri() {
-      if (ALAMAT_SKRIP.includes('MASUKKAN_URL')) {
-        tampilkanInfo('URL Apps Script belum diisi di dalam file index.html.', 'peringatan');
-        return;
-      }
-
       try {
         const respon = await fetch(`${ALAMAT_SKRIP}?aksi=ambilSantri`);
         daftarSantri = await respon.json();
@@ -555,6 +542,11 @@
           })
         });
         const hasil = await respon.json();
+
+        if (hasil.sukses === false) {
+          tampilkanInfo(hasil.pesan || `${santri.nama} sudah absen ${modeAktif} hari ini.`, 'peringatan');
+          return;
+        }
 
         tampilkanInfo(`Berhasil: ${santri.nama} tercatat ${modeAktif} pukul ${hasil.waktu}`, 'ok');
 
