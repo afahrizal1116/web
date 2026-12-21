@@ -1,594 +1,296 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Absensi Wajah Santri - Pesantren</title>
-  <!-- Pustaka AI Pengenalan Wajah -->
-  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-  <style>
-    :root {
-      --utama: #0f766e;
-      --utama-gelap: #115e59;
-      --latar: #f1f5f9;
-      --kartu: #ffffff;
-      --teks: #0f172a;
-      --teks-redup: #475569;
-      --garis: #e2e8f0;
-      --berangkat: #16a34a;
-      --terlambat: #d97706;
-      --pulang: #2563eb;
-      --bahaya: #dc2626;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: var(--latar);
-      color: var(--teks);
-      padding-bottom: 40px;
-    }
-
-    header {
-      background: linear-gradient(135deg, var(--utama), #0d9488);
-      color: #ffffff;
-      padding: 18px 16px;
-      text-align: center;
-      box-shadow: 0 2px 10px rgba(15, 118, 110, 0.2);
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: 0.3px;
-    }
-
-    header p {
-      margin: 6px 0 0;
-      font-size: 0.85rem;
-      opacity: 0.92;
-    }
-
-    nav {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      padding: 12px 10px;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      flex-wrap: wrap;
-    }
-
-    nav button {
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: var(--teks);
-      padding: 9px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-      transition: all 0.2s ease;
-    }
-
-    nav button:hover {
-      background: #f8fafc;
-    }
-
-    nav button.aktif {
-      background: var(--utama);
-      color: #ffffff;
-      border-color: var(--utama);
-      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
-    }
-
-    main {
-      max-width: 720px;
-      margin: 16px auto;
-      padding: 0 12px;
-    }
-
-    .kartu {
-      background: var(--kartu);
-      padding: 18px;
-      border-radius: 14px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      margin-bottom: 16px;
-      animation: muncul 0.25s ease;
-    }
-
-    @keyframes muncul {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .wadah-video {
-      position: relative;
-      width: 100%;
-      max-width: 460px;
-      margin: 0 auto;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #0f172a;
-      aspect-ratio: 4 / 3;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-    }
-
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transform: scaleX(-1);
-    }
-
-    .kotak-status {
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      background: #e2e8f0;
-      color: var(--teks);
-      text-align: center;
-      font-weight: 600;
-      font-size: 0.92rem;
-      transition: all 0.2s ease;
-    }
-
-    .status-ok { background: #dcfce7; color: #166534; }
-    .status-peringatan { background: #fef3c7; color: #92400e; }
-    .status-gagal { background: #fee2e2; color: #991b1b; }
-
-    .grup-tombol {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      margin: 12px 0;
-      flex-wrap: wrap;
-    }
-
-    .tombol {
-      padding: 10px 18px;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.92rem;
-      color: #ffffff;
-      background: var(--utama);
-      transition: transform 0.12s ease, opacity 0.2s ease;
-    }
-
-    .tombol:hover { opacity: 0.92; }
-    .tombol:active { transform: scale(0.97); }
-    .tombol:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .tombol-berangkat { background: var(--berangkat); }
-    .tombol-terlambat { background: var(--terlambat); }
-    .tombol-pulang { background: var(--pulang); }
-    .tombol-garis {
-      background: #ffffff;
-      color: var(--teks);
-      border: 1px solid #cbd5e1;
-    }
-
-    .tombol-mode { opacity: 0.65; }
-    .tombol-mode.terpilih {
-      opacity: 1;
-      outline: 3px solid rgba(15, 23, 42, 0.18);
-      transform: scale(1.03);
-    }
-
-    .label-input {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--teks-redup);
-      margin-bottom: 4px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      background: #ffffff;
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--utama);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-    }
-
-    .wadah-tabel { overflow-x: auto; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-      min-width: 480px;
-    }
-
-    th, td {
-      border-bottom: 1px solid var(--garis);
-      padding: 10px 8px;
-      text-align: left;
-    }
-
-    th {
-      background: #f8fafc;
-      color: var(--teks-redup);
-      font-weight: 700;
-    }
-
-    .lencana {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 99px;
-      font-size: 0.78rem;
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .l-Berangkat { background: var(--berangkat); }
-    .l-Terlambat { background: var(--terlambat); }
-    .l-Pulang { background: var(--pulang); }
-
-    .tersembunyi { display: none; }
-    .tengah { text-align: center; }
-    .jam-digital {
-      text-align: center;
-      font-size: 0.85rem;
-      color: var(--teks-redup);
-      margin-top: 6px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Absensi Wajah Santri | MA Al Ikhlas Berbah</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<style>
+:root{--malam:#082f36;--laut:#0f5257;--emas:#f2c14e;--daun:#4fd1a1;--kertas:#f6fbf7;--tinta:#12343b;--merah:#e4605e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',sans-serif;color:var(--kertas);min-height:100vh;background:linear-gradient(180deg,var(--malam),var(--laut));padding-bottom:110px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;opacity:.09;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none' stroke='%23f2c14e'%3E%3Cpath d='M20 20h40v40H20zM40 12l28 28-28 28-28-28z'/%3E%3C/svg%3E");animation:geser 40s linear infinite}
+h1,h2{font-family:'Reem Kufi',sans-serif}
+header,main{position:relative;z-index:1;max-width:760px;margin:auto;padding:18px}
+header{text-align:center;padding-top:40px}
+h1{font-size:clamp(1.7rem,6vw,2.6rem);color:var(--emas)}
+#jam{font-size:1.1rem;margin-top:4px}
+.lampion{position:fixed;top:0;width:34px;transform-origin:top center;animation:ayun 4s ease-in-out infinite alternate;z-index:0}
+.bintang{position:fixed;width:4px;height:4px;border-radius:50%;background:#fff;animation:kelip 3s infinite}
+.masjid{position:fixed;bottom:0;left:0;width:100%;height:150px;fill:#06262c;pointer-events:none}
+.layar{display:none}.layar.aktif{display:block;animation:masuk .5s ease}
+.mihrab{position:relative;max-width:380px;aspect-ratio:3/4;margin:auto;border:5px solid var(--emas);border-radius:50% 50% 24px 24px/36% 36% 24px 24px;overflow:hidden;background:#04191d;box-shadow:0 0 40px #f2c14e55}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.garis{position:absolute;left:8%;right:8%;height:3px;background:var(--daun);box-shadow:0 0 18px 5px var(--daun);animation:pindai 2.4s ease-in-out infinite}
+.mihrab.ok{animation:sukses .7s}
+#info{text-align:center;min-height:52px;margin:12px 0;font-weight:700}
+.baris{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+button,input{font:inherit;border-radius:14px;padding:12px 18px;border:2px solid transparent}
+button{cursor:pointer;background:var(--emas);color:var(--tinta);font-weight:700;display:inline-flex;gap:8px;align-items:center;justify-content:center;transition:transform .2s,box-shadow .2s,background .3s}
+button:hover{transform:translateY(-3px);box-shadow:0 8px 20px #0005}button:active{transform:scale(.95)}button:disabled{opacity:.5;cursor:wait}
+button.garisan{background:none;color:var(--kertas);border-color:#ffffff55}button.dipilih{background:var(--daun);color:var(--tinta)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{width:100%;background:#fff;color:var(--tinta);margin-bottom:10px}
+.kotak{background:var(--kertas);color:var(--tinta);border-radius:24px;padding:20px;margin-top:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #12343b22;animation:masuk .4s both}
+.item small{display:block;opacity:.7}.item a{color:var(--laut);font-weight:700}
+nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:6px;background:#04191dee;padding:8px;border-radius:22px}
+nav button{flex-direction:column;gap:2px;font-size:.75rem;padding:8px 12px;background:none;color:var(--kertas)}
+nav button.dipilih{background:var(--emas);color:var(--tinta)}
+svg.ik{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-160%);background:#fff;color:var(--tinta);padding:14px 20px;border-radius:16px;z-index:10;transition:transform .45s cubic-bezier(.2,1.4,.4,1);width:max-content;max-width:90vw;font-weight:700;border-left:8px solid var(--daun)}
+#toast.tampil{transform:translate(-50%,0)}#toast.salah{border-color:var(--merah)}
+progress{width:100%;height:14px;accent-color:var(--daun)}
+.konfeti{position:fixed;width:10px;height:10px;z-index:9;animation:jatuh 1.6s ease-in forwards;pointer-events:none}
+@keyframes geser{to{background-position:80px 80px}}
+@keyframes ayun{from{rotate:-9deg}to{rotate:9deg}}
+@keyframes kelip{50%{opacity:.1;transform:scale(2)}}
+@keyframes masuk{from{opacity:0;transform:translateY(18px)}}
+@keyframes pindai{0%,100%{top:15%}50%{top:85%}}
+@keyframes sukses{40%{transform:scale(1.05);box-shadow:0 0 70px var(--daun)}}
+@keyframes jatuh{to{transform:translate(var(--x),70vh) rotate(720deg);opacity:0}}
+.hero{text-align:center;padding:10px 0 20px}
+.hero svg{width:min(320px,90%);animation:apung 4s ease-in-out infinite alternate}
+.hero h2{color:var(--emas);font-size:1.8rem;margin:10px 0}
+.bagian{margin-top:34px}.bagian>h2{color:var(--emas);margin-bottom:12px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.fitur{background:#ffffff14;border:1px solid #ffffff2e;border-radius:20px;padding:18px;transition:transform .3s,background .3s}
+.fitur:hover{transform:translateY(-6px) rotate(-1deg);background:#ffffff26}
+.fitur span{font-size:2.2rem;display:inline-block;animation:apung 2.5s ease-in-out infinite alternate}
+.alur{list-style:none;counter-reset:n;border-left:3px dashed var(--emas);margin-left:16px}
+.alur li{counter-increment:n;position:relative;padding:0 0 22px 30px}
+.alur li::before{content:counter(n);position:absolute;left:-18px;width:33px;height:33px;border-radius:50%;background:var(--emas);color:var(--tinta);display:grid;place-items:center;font-weight:700}
+details{background:var(--kertas);color:var(--tinta);border-radius:16px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700}details p{margin-top:8px;animation:masuk .4s}
+footer{text-align:center;margin:36px 0 90px;opacity:.85}
+@keyframes apung{to{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <header>
-    <h1>Absensi Wajah Santri</h1>
-    <p id="statusModel">Memuat sistem pengenalan wajah...</p>
-  </header>
+<svg class="lampion" style="left:6%" viewBox="0 0 30 90"><path d="M15 0v35" stroke="#f2c14e"/><path d="M8 38h14l6 17-8 22H10L2 55z" fill="#f2c14e"/><circle cx="15" cy="56" r="6" fill="#fff6c9"/></svg>
+<svg class="lampion" style="right:6%;animation-delay:-2s" viewBox="0 0 30 90"><path d="M15 0v35" stroke="#4fd1a1"/><path d="M8 38h14l6 17-8 22H10L2 55z" fill="#4fd1a1"/><circle cx="15" cy="56" r="6" fill="#eafff5"/></svg>
+<svg class="masjid" viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 150V110h90V40l10-25 10 25v70h180q0-55 80-75l30-25 30 25q80 20 80 75h180V40l10-25 10 25v70h90v40z"/></svg>
 
-  <nav>
-    <button id="menuAbsen" class="aktif" onclick="bukaMenu('absen')">Pindai Absensi</button>
-    <button id="menuDaftar" onclick="bukaMenu('daftar')">Pendaftaran Wajah</button>
-    <button id="menuRekap" onclick="bukaMenu('rekap')">Rekap Kehadiran</button>
-  </nav>
+<header><h1>Absensi Wajah Santri</h1><p>MA Al Ikhlas Berbah</p><p id="jam"></p></header>
 
-  <main>
-    <div class="kartu" id="kartuKamera">
-      <div class="wadah-video">
-        <video id="kamera" autoplay muted playsinline></video>
-      </div>
-      <div id="jamSekarang" class="jam-digital"></div>
-      <div id="kotakInfo" class="kotak-status">Menyiapkan kamera... Izinkan akses kamera jika diminta.</div>
-    </div>
+<main>
+<section id="beranda" class="layar aktif">
+<div class="hero"><svg viewBox="0 0 320 135" role="img" aria-label="Tiga santri tersenyum"><g transform="translate(10,0)"><circle cx="40" cy="62" r="20" fill="#f3c9a0"/><path d="M19 56q3-28 42 0z" fill="#4fd1a1"/><path d="M8 130q2-44 32-44t32 44z" fill="#4fd1a1"/><path d="M33 68q7 6 14 0" stroke="#12343b" fill="none" stroke-width="2"/></g><g transform="translate(120,0)"><circle cx="40" cy="62" r="20" fill="#f3c9a0"/><path d="M19 56q3-28 42 0z" fill="#f2c14e"/><path d="M8 130q2-44 32-44t32 44z" fill="#f2c14e"/><path d="M33 68q7 6 14 0" stroke="#12343b" fill="none" stroke-width="2"/></g><g transform="translate(230,0)"><circle cx="40" cy="62" r="20" fill="#f3c9a0"/><path d="M19 56q3-28 42 0z" fill="#e4605e"/><path d="M8 130q2-44 32-44t32 44z" fill="#e4605e"/><path d="M33 68q7 6 14 0" stroke="#12343b" fill="none" stroke-width="2"/></g></svg>
+<h2>Hadir tercatat, orang tua tenang</h2><p>Absensi wajah untuk santri. Kehadiran dicatat di sekolah lalu dikabarkan kepada orang tua lewat WhatsApp.</p>
+<div class="baris"><button onclick="document.querySelector('[data-ke=scan]').click()">Mulai pindai</button></div></div>
+<div class="bagian"><h2>Fitur</h2><div class="grid"><article class="fitur"><span aria-hidden="true">📷</span><h3>Pindai wajah</h3><p>Santri cukup menghadap kamera. Setelah wajah cocok dua kali berturut-turut, kehadiran dicatat.</p></article>
+<article class="fitur"><span aria-hidden="true">🕌</span><h3>Berangkat dan pulang</h3><p>Petugas memilih jenis absen. Catatan ganda pada hari yang sama ditolak.</p></article>
+<article class="fitur"><span aria-hidden="true">📨</span><h3>Kirim ke orang tua</h3><p>Satu tombol mengirim semua rekap hari ini yang belum terkirim lewat Fonnte.</p></article>
+<article class="fitur"><span aria-hidden="true">📊</span><h3>Rekap tersimpan</h3><p>Data masuk ke Google Sheet sekolah dan bisa dibuka kapan saja.</p></article>
+<article class="fitur"><span aria-hidden="true">📱</span><h3>HP dan laptop</h3><p>Tampilan menyesuaikan ukuran layar, cukup dengan peramban.</p></article>
+<article class="fitur"><span aria-hidden="true">🔐</span><h3>Pakai PIN</h3><p>Data santri dan rekap hanya bisa diminta dengan PIN petugas.</p></article>
+</div></div>
+<div class="bagian"><h2>Cara kerja</h2><ol class="alur">
+<li><h3>Daftarkan santri</h3><p>Isi NIS, nama, kelas, dan nomor orang tua, lalu ambil tiga sampel wajah. Cukup sekali.</p></li>
+<li><h3>Pindai saat datang</h3><p>Pilih Berangkat, nyalakan kamera, santri bergantian menghadap layar.</p></li>
+<li><h3>Pindai saat pulang</h3><p>Ganti ke Pulang dan ulangi.</p></li>
+<li><h3>Kirim rekap</h3><p>Sekitar pukul 15.00, buka Kirim WA lalu tekan Kirim semua.</p></li></ol></div>
+<div class="bagian"><h2>Pertanyaan umum</h2><details><summary>Wajah tidak dikenali, bagaimana?</summary><p>Cari tempat yang terang, lepas masker, dan hadap lurus. Jika masih gagal, daftarkan ulang dengan NIS yang sama.</p></details>
+<details><summary>Kamera tidak menyala?</summary><p>Buka lewat alamat HTTPS dan izinkan akses kamera di peramban.</p></details>
+<details><summary>Pesan WhatsApp gagal?</summary><p>Periksa token Fonnte, sambungan perangkat, dan sisa kuota. Tombol Kirim manual tetap bisa dipakai.</p></details>
+<details><summary>Apakah data wajah aman?</summary><p>Pola wajah disimpan sebagai deretan angka di Google Sheet. Tetap batasi akses Sheet dan minta izin orang tua.</p></details>
+<details><summary>Bisakah tertipu foto?</summary><p>Bisa. Petugas perlu mengawasi saat santri melakukan pindai.</p></details>
+</div>
+<footer>MA Al Ikhlas Berbah</footer></section>
+<section id="scan" class="layar">
+  <div class="baris">
+    <button class="garisan" data-status="Berangkat">Berangkat</button>
+    <button class="garisan" data-status="Pulang">Pulang</button>
+  </div>
+  <div class="mihrab" id="bingkai"><video id="video" autoplay muted playsinline></video><div class="garis"></div></div>
+  <p id="info" aria-live="polite">Tekan tombol untuk menyalakan kamera</p>
+  <div class="baris"><button id="mulai"><svg class="ik" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3"/></svg>Nyalakan kamera</button></div>
+</section>
 
-    <section id="bagianAbsen" class="kartu">
-      <h3 class="tengah" style="margin-top:0;">Pilih Mode Kehadiran</h3>
-      <div class="grup-tombol">
-        <button id="btnBerangkat" class="tombol tombol-berangkat tombol-mode terpilih" onclick="pilihMode('Berangkat')">Berangkat</button>
-        <button id="btnTerlambat" class="tombol tombol-terlambat tombol-mode" onclick="pilihMode('Terlambat')">Terlambat</button>
-        <button id="btnPulang" class="tombol tombol-pulang tombol-mode" onclick="pilihMode('Pulang')">Pulang</button>
-      </div>
-      <p class="tengah" style="margin:6px 0 14px; font-size:0.9rem;">
-        Mode aktif saat ini: <strong id="teksMode">Berangkat</strong>
-      </p>
-      <div class="tengah">
-        <button id="tombolPindai" class="tombol" style="width:100%; max-width:320px;" onclick="pindaiAbsensi()">
-          Pindai Wajah & Catat Absen
-        </button>
-      </div>
-      <div id="areaWaManual" class="tersembunyi tengah" style="margin-top:14px;"></div>
-    </section>
+<section id="daftar" class="layar">
+  <div class="kotak">
+    <h2>Daftarkan wajah</h2>
+    <p>Isi data, lalu santri menghadap kamera. Diambil 3 sampel.</p><br>
+    <input id="nis" placeholder="NIS"><input id="nama" placeholder="Nama santri">
+    <input id="kelas" placeholder="Kelas"><input id="wa" placeholder="WA orang tua (08...)" inputmode="tel">
+    <video id="video2" autoplay muted playsinline style="max-height:260px;border-radius:16px;margin-bottom:10px"></video>
+    <button id="simpan">Ambil dan simpan wajah</button>
+  </div>
+</section>
 
-    <section id="bagianDaftar" class="kartu tersembunyi">
-      <h3 style="margin-top:0;">Pendaftaran Wajah Santri</h3>
-      <label class="label-input" for="pilihSantri">Pilih dari Data Santri di Spreadsheet:</label>
-      <select id="pilihSantri" onchange="isiFormulirSantri()">
-        <option value="">-- Memuat data santri... --</option>
-      </select>
+<section id="kirim" class="layar">
+  <div class="kotak">
+    <h2>Rekap hari ini</h2>
+    <p id="ringkas">Belum dimuat</p>
+    <div class="baris"><button id="semua"><svg class="ik" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Kirim semua ke orang tua</button><button id="muat" class="garisan" style="color:var(--tinta);border-color:#12343b55">Muat ulang</button></div>
+    <progress id="bar" max="1" value="0" hidden></progress>
+    <div id="daftarRekap"></div>
+  </div>
+</section>
+</main>
 
-      <label class="label-input" for="inputNis">NIS</label>
-      <input type="text" id="inputNis" placeholder="Contoh: S-1001" />
+<nav>
+  <button data-ke="beranda" class="dipilih"><svg class="ik" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/></svg>Beranda</button>
+  <button data-ke="scan"><svg class="ik" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 14q4 4 8 0M9 9v1M15 9v1"/></svg>Pindai</button>
+  <button data-ke="daftar"><svg class="ik" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21q0-7 7-7t7 7M19 8v6M16 11h6"/></svg>Daftar</button>
+  <button data-ke="kirim"><svg class="ik" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/><path d="M8 9h8M8 13h5"/></svg>Kirim WA</button>
+</nav>
+<div id="toast" role="status"></div>
 
-      <label class="label-input" for="inputNama">Nama Lengkap</label>
-      <input type="text" id="inputNama" placeholder="Contoh: Ahmad Fauzan" />
+<script>
+// URL Web App Apps Script
+const URL_API = 'https://script.google.com/macros/s/AKfycbzZ1RyFzlNfSR4ZqpdRbrST4I5sgdVGzw4LsO9ZkK7A9qwX8rxMI2sBM0eviaewnGH-/exec';
+const MODEL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+const $ = id => document.getElementById(id);
+const semuaEl = q => document.querySelectorAll(q);
+const jeda = ms => new Promise(r => setTimeout(r, ms));
+let pin = '', santri = [], aliran = null, siap = false, calon = '', hitung = 0, sibuk = false;
+let status = new Date().getHours() < 12 ? 'Berangkat' : 'Pulang';
+const sudah = {};
 
-      <label class="label-input" for="inputKelas">Kelas</label>
-      <input type="text" id="inputKelas" placeholder="Contoh: X-A" />
+async function api(aksi, data = {}) {
+  if (!pin) pin = prompt('Masukkan PIN petugas') || '';
+  const r = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ ...data, aksi, pin }) });
+  const h = await r.json();
+  if (h.pesan === 'PIN salah') pin = '';
+  return h;
+}
+let tToast;
+function toast(teks, salah) {
+  const t = $('toast'); t.textContent = teks;
+  t.className = 'tampil' + (salah ? ' salah' : '');
+  clearTimeout(tToast); tToast = setTimeout(() => t.className = '', 3500);
+}
+function konfeti() {
+  for (let i = 0; i < 40; i++) {
+    const k = document.createElement('i'); k.className = 'konfeti';
+    k.style.cssText = `left:${Math.random()*100}vw;top:20vh;background:${['#f2c14e','#4fd1a1','#fff','#e4605e'][i%4]};--x:${Math.random()*160-80}px`;
+    document.body.append(k); setTimeout(() => k.remove(), 1600);
+  }
+}
+async function muatSantri() {
+  const h = await api('ambilSantri');
+  if (!h.sukses) throw new Error(h.pesan);
+  santri = h.data.filter(s => s.polaWajah).map(s => ({ ...s,
+    pola: Array.isArray(s.polaWajah[0]) ? s.polaWajah : [Object.values(s.polaWajah)] }));
+}
+async function nyalakan() {
+  if (!siap) {
+    $('info').textContent = 'Memuat model wajah...';
+    await Promise.all([faceapi.nets.tinyFaceDetector, faceapi.nets.faceLandmark68Net, faceapi.nets.faceRecognitionNet].map(n => n.loadFromUri(MODEL)));
+    await muatSantri(); siap = true;
+  }
+  if (!aliran) aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+  $('video').srcObject = $('video2').srcObject = aliran;
+}
+const deteksi = v => faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
 
-      <label class="label-input" for="inputWa">Nomor WA Orang Tua (awalan 62)</label>
-      <input type="text" id="inputWa" placeholder="Contoh: 628123456701" />
+async function pindai() {
+  if (siap && !sibuk && $('scan').classList.contains('aktif') && $('video').readyState === 4) {
+    sibuk = true;
+    try {
+      const d = await deteksi($('video'));
+      let cocok = null, jarak = 0.48;
+      if (d) santri.forEach(s => s.pola.forEach(p => {
+        const j = faceapi.euclideanDistance(d.descriptor, p);
+        if (j < jarak) { jarak = j; cocok = s; }
+      }));
+      hitung = cocok && cocok.nis === calon ? hitung + 1 : 1;
+      calon = cocok ? cocok.nis : '';
+      if (!d) $('info').textContent = 'Hadapkan wajah ke kamera';
+      else if (!cocok) $('info').textContent = 'Wajah belum terdaftar';
+      else if (hitung >= 2 && !sudah[cocok.nis + status]) await catat(cocok);
+    } catch (e) { toast('Gagal: ' + e.message, true); }
+    sibuk = false;
+  }
+  setTimeout(pindai, 500);
+}
+async function catat(s) {
+  $('info').textContent = 'Menyimpan ' + s.nama + '...';
+  const h = await api('absen', { nis: s.nis, nama: s.nama, kelas: s.kelas, wa: s.wa, status });
+  if (!h.sukses && !/sudah absen/.test(h.pesan)) throw new Error(h.pesan);
+  sudah[s.nis + status] = true;
+  $('info').textContent = h.sukses ? `${s.nama} tercatat ${status} pukul ${h.waktu}` : h.pesan;
+  toast($('info').textContent, !h.sukses);
+  if (h.sukses) {
+    konfeti(); navigator.vibrate?.(120);
+    $('bingkai').classList.add('ok'); setTimeout(() => $('bingkai').classList.remove('ok'), 700);
+  }
+  await jeda(2000);
+}
+async function simpanWajah() {
+  const d = { nis: $('nis').value.trim(), nama: $('nama').value.trim(), kelas: $('kelas').value.trim(), wa: $('wa').value.trim() };
+  if (Object.values(d).some(x => !x)) return toast('Lengkapi semua isian', true);
+  await nyalakan(); await jeda(1000);
+  const pola = [];
+  for (let i = 0; i < 12 && pola.length < 3; i++) {
+    const h = await deteksi($('video2'));
+    if (h) { pola.push(Array.from(h.descriptor)); toast(`Sampel ${pola.length} dari 3`); }
+    await jeda(600);
+  }
+  if (pola.length < 3) return toast('Wajah kurang jelas, cari tempat lebih terang', true);
+  const h = await api('daftarWajah', { ...d, polaWajah: pola });
+  toast(h.pesan, !h.sukses);
+  if (h.sukses) { await muatSantri(); konfeti(); ['nis','nama','kelas','wa'].forEach(i => $(i).value = ''); }
+}
+async function muatRekap() {
+  const h = await api('ambilRekap');
+  if (!h.sukses) return toast(h.pesan, true);
+  const belum = h.data.filter(r => r.kirim === 'BELUM').length;
+  $('ringkas').textContent = h.data.length ? `${h.data.length} catatan, ${belum} belum terkirim` : 'Belum ada absen hari ini';
+  $('daftarRekap').replaceChildren(...h.data.map((r, i) => {
+    const el = document.createElement('div'); el.className = 'item'; el.style.animationDelay = i * 40 + 'ms';
+    const kiri = document.createElement('span'), kecil = document.createElement('small'), a = document.createElement('a');
+    kiri.textContent = r.nama; kecil.textContent = `${r.kelas}, ${r.status} ${r.waktu}`; kiri.append(kecil);
+    a.textContent = r.kirim === 'TERKIRIM' ? '✓ Terkirim' : 'Kirim manual';
+    a.target = '_blank';
+    a.href = `https://wa.me/${r.wa.replace(/\D/g,'').replace(/^0/,'62')}?text=` + encodeURIComponent(`Assalamu'alaikum. Ananda ${r.nama} tercatat ${r.status} pada ${r.tanggal} pukul ${r.waktu} WIB.`);
+    el.append(kiri, a); return el;
+  }));
+}
+async function kirimSemua() {
+  if (!confirm('Kirim semua rekap hari ini yang belum terkirim?')) return;
+  const bar = $('bar'); bar.hidden = false; bar.value = 0;
+  let total = 0, h;
+  do {
+    h = await api('kirimSemua');
+    total += h.terkirim || 0;
+    bar.value = total / (total + (h.sisa || 0) || 1);
+  } while (h.sukses && h.sisa > 0 && h.terkirim > 0);
+  toast(h.sukses ? `${total} pesan diproses` : h.pesan, !h.sukses);
+  if (h.sukses && total) konfeti();
+  bar.hidden = true; await muatRekap();
+}
+const aman = (tombol, fn) => tombol.onclick = async () => {
+  tombol.disabled = true;
+  try { await fn(); } catch (e) { toast('Gagal: ' + e.message, true); }
+  tombol.disabled = false;
+};
+aman($('mulai'), async () => { await nyalakan(); $('info').textContent = 'Kamera siap'; });
+aman($('simpan'), simpanWajah);
+aman($('muat'), muatRekap);
+aman($('semua'), kirimSemua);
 
-      <button id="tombolSimpanWajah" class="tombol" style="width:100%;" onclick="daftarkanWajah()">
-        Ambil & Simpan Data Wajah
-      </button>
-    </section>
-
-    <section id="bagianRekap" class="kartu tersembunyi">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-        <h3 style="margin:0;">Rekap Kehadiran Terbaru</h3>
-        <button class="tombol tombol-garis" onclick="muatRekap()">Muat Ulang Data</button>
-      </div>
-      <div class="wadah-tabel">
-        <table>
-          <thead>
-            <tr>
-              <th>Waktu</th>
-              <th>Tanggal</th>
-              <th>Nama Santri</th>
-              <th>Kelas</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="isiTabelRekap">
-            <tr><td colspan="5" class="tengah">Belum ada data atau sedang memuat...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    // URL Aplikasi Web Google Apps Script Anda (sudah terhubung)
-    const ALAMAT_SKRIP = 'https://script.google.com/macros/s/AKfycbzVd2dVr7OGt1p8UkE5PUg5pGCaT162YZoFZ4H1aicRODpNWe6hqRJ862lyLnV9Rweu/exec';
-    const ALAMAT_MODEL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-
-    let daftarSantri = [];
-    let modeAktif = 'Berangkat';
-    let modelSiap = false;
-
-    const videoKamera = document.getElementById('kamera');
-    const kotakInfo = document.getElementById('kotakInfo');
-
-    function tampilkanInfo(pesan, jenis = '') {
-      kotakInfo.textContent = pesan;
-      kotakInfo.className = 'kotak-status' + (jenis ? ' status-' + jenis : '');
-    }
-
-    function perbaruiJam() {
-      const sekarang = new Date();
-      const formatWaktu = sekarang.toLocaleString('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-      document.getElementById('jamSekarang').textContent = formatWaktu;
-    }
-
-    function bukaMenu(menu) {
-      document.getElementById('bagianAbsen').classList.toggle('tersembunyi', menu !== 'absen');
-      document.getElementById('bagianDaftar').classList.toggle('tersembunyi', menu !== 'daftar');
-      document.getElementById('bagianRekap').classList.toggle('tersembunyi', menu !== 'rekap');
-      document.getElementById('kartuKamera').classList.toggle('tersembunyi', menu === 'rekap');
-
-      document.getElementById('menuAbsen').classList.toggle('aktif', menu === 'absen');
-      document.getElementById('menuDaftar').classList.toggle('aktif', menu === 'daftar');
-      document.getElementById('menuRekap').classList.toggle('aktif', menu === 'rekap');
-
-      if (menu === 'rekap') {
-        muatRekap();
-      }
-    }
-
-    function pilihMode(mode) {
-      modeAktif = mode;
-      document.getElementById('teksMode').textContent = mode;
-      document.getElementById('btnBerangkat').classList.toggle('terpilih', mode === 'Berangkat');
-      document.getElementById('btnTerlambat').classList.toggle('terpilih', mode === 'Terlambat');
-      document.getElementById('btnPulang').classList.toggle('terpilih', mode === 'Pulang');
-    }
-
-    async function mulaiAplikasi() {
-      perbaruiJam();
-      setInterval(perbaruiJam, 1000);
-
-      try {
-        const aliran = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user' },
-          audio: false
-        });
-        videoKamera.srcObject = aliran;
-      } catch (galat) {
-        tampilkanInfo('Kamera tidak bisa diakses. Pastikan alamat memakai HTTPS (GitHub Pages).', 'peringatan');
-      }
-
-      try {
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(ALAMAT_MODEL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(ALAMAT_MODEL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(ALAMAT_MODEL)
-        ]);
-        modelSiap = true;
-        document.getElementById('statusModel').textContent = 'Sistem pengenalan wajah siap digunakan';
-        tampilkanInfo('Arahkan wajah ke kamera dengan pencahayaan cukup.', 'ok');
-      } catch (galat) {
-        document.getElementById('statusModel').textContent = 'Gagal memuat model AI';
-        tampilkanInfo('Periksa koneksi internet Anda lalu muat ulang halaman.', 'gagal');
-      }
-
-      await muatDataSantri();
-    }
-
-    async function muatDataSantri() {
-      try {
-        const respon = await fetch(`${ALAMAT_SKRIP}?aksi=ambilSantri`);
-        daftarSantri = await respon.json();
-        const pilihan = document.getElementById('pilihSantri');
-        pilihan.innerHTML = '<option value="">-- Pilih santri / isi manual di bawah --</option>';
-        daftarSantri.forEach((s, indeks) => {
-          const keterangan = s.polaWajah && s.polaWajah.length > 0
-            ? ' (Sudah ada wajah)'
-            : ' (Belum daftar wajah)';
-          pilihan.innerHTML += `<option value="${indeks}">${s.nis} - ${s.nama}${keterangan}</option>`;
-        });
-      } catch (galat) {
-        tampilkanInfo('Gagal mengambil data santri dari Google Sheets.', 'gagal');
-      }
-    }
-
-    function isiFormulirSantri() {
-      const indeks = document.getElementById('pilihSantri').value;
-      if (indeks === '') return;
-      const santri = daftarSantri[indeks];
-      document.getElementById('inputNis').value = santri.nis;
-      document.getElementById('inputNama').value = santri.nama;
-      document.getElementById('inputKelas').value = santri.kelas;
-      document.getElementById('inputWa').value = santri.wa;
-    }
-
-    async function ambilPolaWajah() {
-      if (!modelSiap) {
-        tampilkanInfo('Model pengenalan wajah belum selesai dimuat.', 'peringatan');
-        return null;
-      }
-      const deteksi = await faceapi
-        .detectSingleFace(videoKamera, new faceapi.TinyFaceDetectorOptions())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-      return deteksi ? Array.from(deteksi.descriptor) : null;
-    }
-
-    async function daftarkanWajah() {
-      const nis = document.getElementById('inputNis').value.trim();
-      const nama = document.getElementById('inputNama').value.trim();
-      const kelas = document.getElementById('inputKelas').value.trim();
-      const wa = document.getElementById('inputWa').value.trim();
-
-      if (!nis || !nama) {
-        return tampilkanInfo('NIS dan Nama wajib diisi.', 'peringatan');
-      }
-
-      const tombol = document.getElementById('tombolSimpanWajah');
-      tombol.disabled = true;
-      tampilkanInfo('Mendeteksi wajah, mohon menghadap ke kamera...');
-
-      const polaWajah = await ambilPolaWajah();
-      if (!polaWajah) {
-        tombol.disabled = false;
-        return tampilkanInfo('Wajah tidak terdeteksi. Pastikan wajah menghadap kamera dan cukup terang.', 'peringatan');
-      }
-
-      try {
-        const respon = await fetch(ALAMAT_SKRIP, {
-          method: 'POST',
-          body: JSON.stringify({
-            aksi: 'daftarWajah',
-            nis,
-            nama,
-            kelas,
-            wa,
-            polaWajah
-          })
-        });
-        const hasil = await respon.json();
-        tampilkanInfo(hasil.pesan || 'Data wajah berhasil disimpan!', 'ok');
-        await muatDataSantri();
-      } catch (galat) {
-        tampilkanInfo('Gagal menyimpan data wajah ke spreadsheet.', 'gagal');
-      } finally {
-        tombol.disabled = false;
-      }
-    }
-
-    async function pindaiAbsensi() {
-      const sudahTerdaftar = daftarSantri.filter(s => s.polaWajah && s.polaWajah.length > 0);
-      if (sudahTerdaftar.length === 0) {
-        return tampilkanInfo('Belum ada santri yang mendaftarkan wajah. Buka menu Pendaftaran Wajah terlebih dahulu.', 'peringatan');
-      }
-
-      const tombol = document.getElementById('tombolPindai');
-      tombol.disabled = true;
-      tampilkanInfo('Memindai wajah santri...');
-
-      const polaSekarang = await ambilPolaWajah();
-      if (!polaSekarang) {
-        tombol.disabled = false;
-        return tampilkanInfo('Wajah tidak terdeteksi. Posisikan wajah di tengah layar.', 'peringatan');
-      }
-
-      const dataBerlabel = sudahTerdaftar.map(s =>
-        new faceapi.LabeledFaceDescriptors(s.nis, [new Float32Array(s.polaWajah)])
-      );
-      const pencocok = new faceapi.FaceMatcher(dataBerlabel, 0.52);
-      const hasilCocok = pencocok.findBestMatch(new Float32Array(polaSekarang));
-
-      if (hasilCocok.label === 'unknown') {
-        tombol.disabled = false;
-        return tampilkanInfo('Wajah tidak dikenali. Pastikan santri sudah mendaftarkan wajah.', 'peringatan');
-      }
-
-      const santri = daftarSantri.find(s => s.nis === hasilCocok.label);
-
-      try {
-        const respon = await fetch(ALAMAT_SKRIP, {
-          method: 'POST',
-          body: JSON.stringify({
-            aksi: 'absen',
-            nis: santri.nis,
-            nama: santri.nama,
-            kelas: santri.kelas,
-            status: modeAktif,
-            wa: santri.wa
-          })
-        });
-        const hasil = await respon.json();
-
-        if (hasil.sukses === false) {
-          tampilkanInfo(hasil.pesan || `${santri.nama} sudah absen ${modeAktif} hari ini.`, 'peringatan');
-          return;
-        }
-
-        tampilkanInfo(`Berhasil: ${santri.nama} tercatat ${modeAktif} pukul ${hasil.waktu}`, 'ok');
-
-        const pesanWa = encodeURIComponent(
-          `Assalamu'alaikum. Informasi absensi pesantren: ${santri.nama} (${santri.kelas}) telah absen *${modeAktif}* pada ${hasil.tanggal} pukul ${hasil.waktu}.`
-        );
-        const areaWa = document.getElementById('areaWaManual');
-        areaWa.classList.remove('tersembunyi');
-        areaWa.innerHTML = `<a class="tombol tombol-berangkat" style="text-decoration:none; display:inline-block;" target="_blank" href="https://wa.me/${santri.wa}?text=${pesanWa}">Kirim Pesan ke WA Orang Tua</a>`;
-      } catch (galat) {
-        tampilkanInfo('Gagal mencatat absensi ke spreadsheet.', 'gagal');
-      } finally {
-        tombol.disabled = false;
-      }
-    }
-
-    async function muatRekap() {
-      const isiTabel = document.getElementById('isiTabelRekap');
-      isiTabel.innerHTML = '<tr><td colspan="5" class="tengah">Memuat data rekap...</td></tr>';
-
-      try {
-        const respon = await fetch(`${ALAMAT_SKRIP}?aksi=ambilRekap`);
-        const baris = await respon.json();
-        if (!baris || baris.length === 0) {
-          isiTabel.innerHTML = '<tr><td colspan="5" class="tengah">Belum ada catatan absensi.</td></tr>';
-          return;
-        }
-        isiTabel.innerHTML = baris.map(b => `
-          <tr>
-            <td>${b[0]}</td>
-            <td>${b[1]}</td>
-            <td>${b[3]}</td>
-            <td>${b[4]}</td>
-            <td><span class="lencana l-${b[5]}">${b[5]}</span></td>
-          </tr>
-        `).join('');
-      } catch (galat) {
-        isiTabel.innerHTML = '<tr><td colspan="5" class="tengah">Gagal memuat data rekap.</td></tr>';
-      }
-    }
-
-    window.addEventListener('DOMContentLoaded', mulaiAplikasi);
-  </script>
+function pilihStatus() { semuaEl('[data-status]').forEach(b => b.classList.toggle('dipilih', b.dataset.status === status)); }
+semuaEl('[data-status]').forEach(b => b.onclick = () => { status = b.dataset.status; pilihStatus(); });
+semuaEl('[data-ke]').forEach(b => b.onclick = async () => {
+  semuaEl('[data-ke]').forEach(x => x.classList.toggle('dipilih', x === b));
+  semuaEl('.layar').forEach(x => x.classList.toggle('aktif', x.id === b.dataset.ke));
+  scrollTo({ top: 0, behavior: 'smooth' });
+  try {
+    if (b.dataset.ke === 'kirim') await muatRekap();
+    if (b.dataset.ke === 'daftar') await nyalakan();
+  } catch (e) { toast('Gagal: ' + e.message, true); }
+});
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('i'); s.className = 'bintang';
+  s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*60}%;animation-delay:${Math.random()*3}s`;
+  document.body.prepend(s);
+}
+setInterval(() => $('jam').textContent = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'medium' }), 1000);
+pilihStatus(); pindai();
+</script>
 </body>
 </html>
