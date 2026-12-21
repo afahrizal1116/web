@@ -85,7 +85,7 @@ footer{text-align:center;margin:36px 0 90px;opacity:.85}
 <article class="fitur"><span aria-hidden="true">📨</span><h3>Kirim ke orang tua</h3><p>Satu tombol mengirim semua rekap hari ini yang belum terkirim lewat Fonnte.</p></article>
 <article class="fitur"><span aria-hidden="true">📊</span><h3>Rekap tersimpan</h3><p>Data masuk ke Google Sheet sekolah dan bisa dibuka kapan saja.</p></article>
 <article class="fitur"><span aria-hidden="true">📱</span><h3>HP dan laptop</h3><p>Tampilan menyesuaikan ukuran layar, cukup dengan peramban.</p></article>
-<article class="fitur"><span aria-hidden="true">🔐</span><h3>Pakai PIN</h3><p>Data santri dan rekap hanya bisa diminta dengan PIN petugas.</p></article>
+<article class="fitur"><span aria-hidden="true">⚡</span><h3>Langsung pakai</h3><p>Buka website dan mulai memindai.</p></article>
 </div></div>
 <div class="bagian"><h2>Cara kerja</h2><ol class="alur">
 <li><h3>Daftarkan santri</h3><p>Isi NIS, nama, kelas, dan nomor orang tua, lalu ambil tiga sampel wajah. Cukup sekali.</p></li>
@@ -146,16 +146,13 @@ const MODEL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
 const $ = id => document.getElementById(id);
 const semuaEl = q => document.querySelectorAll(q);
 const jeda = ms => new Promise(r => setTimeout(r, ms));
-let pin = '', santri = [], aliran = null, siap = false, calon = '', hitung = 0, sibuk = false;
+let santri = [], aliran = null, siap = false, calon = '', hitung = 0, sibuk = false;
 let status = new Date().getHours() < 12 ? 'Berangkat' : 'Pulang';
 const sudah = {};
 
 async function api(aksi, data = {}) {
-  if (!pin) pin = prompt('Masukkan PIN petugas') || '';
-  const r = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ ...data, aksi, pin }) });
-  const h = await r.json();
-  if (h.pesan === 'PIN salah') pin = '';
-  return h;
+  const r = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ ...data, aksi }) });
+  return r.json();
 }
 let tToast;
 function toast(teks, salah) {
@@ -209,7 +206,7 @@ async function pindai() {
 }
 async function catat(s) {
   $('info').textContent = 'Menyimpan ' + s.nama + '...';
-  const h = await api('absen', { nis: s.nis, nama: s.nama, kelas: s.kelas, wa: s.wa, status });
+  const h = await api('absen', { nis: s.nis, nama: s.nama, kelas: s.kelas, status });
   if (!h.sukses && !/sudah absen/.test(h.pesan)) throw new Error(h.pesan);
   sudah[s.nis + status] = true;
   $('info').textContent = h.sukses ? `${s.nama} tercatat ${status} pukul ${h.waktu}` : h.pesan;
@@ -246,7 +243,7 @@ async function muatRekap() {
     kiri.textContent = r.nama; kecil.textContent = `${r.kelas}, ${r.status} ${r.waktu}`; kiri.append(kecil);
     a.textContent = r.kirim === 'TERKIRIM' ? '✓ Terkirim' : 'Kirim manual';
     a.target = '_blank';
-    a.href = `https://wa.me/${r.wa.replace(/\D/g,'').replace(/^0/,'62')}?text=` + encodeURIComponent(`Assalamu'alaikum. Ananda ${r.nama} tercatat ${r.status} pada ${r.tanggal} pukul ${r.waktu} WIB.`);
+    a.href = `https://wa.me/?text=` + encodeURIComponent(`Assalamu'alaikum. Ananda ${r.nama} tercatat ${r.status} pada ${r.tanggal} pukul ${r.waktu} WIB.`);
     el.append(kiri, a); return el;
   }));
 }
